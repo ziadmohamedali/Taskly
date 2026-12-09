@@ -39,7 +39,20 @@ export interface SupabaseSession {
   expires_in?: number
   expires_at?: number
   token_type?: string
-  user?: unknown
+  user?: SupabaseUser
+}
+
+export interface SupabaseUser {
+  id: string
+  email?: string | null
+  user_metadata?: Record<string, unknown> | null
+}
+
+export interface AuthenticatedUser {
+  id: string
+  email: string
+  name: string | null
+  jobTitle: string | null
 }
 
 export interface AuthSession {

@@ -95,23 +95,26 @@ Briefly describe what you checked during your own review and mention anything yo
 
 ## Authentication setup
 
-Set these environment variables in Vercel (and in a local `.env` file when
-developing):
+Set these environment variables in Vercel. For local development, copy
+`.env.example` to `.env.local`; Vite does not load `.env.example` directly.
+Restart the Vite server after changing environment values.
 
 ```env
 VITE_SUPABASE_URL=https://pdllyndbjmealmzyidzx.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=your-project-publishable-key
 ```
 
-In Supabase, keep email/password sign-up enabled under **Authentication →
-Sign In / Providers**. If email confirmation is enabled, users must confirm
-their email before they can log in.
+Use only the Supabase publishable key in frontend environment variables; never
+use a service-role key. In Supabase, keep email/password sign-up enabled under
+**Authentication → Sign In / Providers**. If email confirmation is enabled,
+users must confirm their email before they can log in.
 
 ## Source structure and design tokens
 
-Route-level pages are in `src/pages`, shared page layouts in `src/layouts`,
-reusable UI in `src/components`, and authentication logic in
-`src/features/auth`. Supabase API configuration is in `src/services`.
+Authentication pages, API requests, session services, and shared auth state are
+in `src/features/auth`. The authenticated project route is in
+`src/features/projects`; reusable UI is in `src/components`, Supabase
+configuration is in `src/lib`, and design tokens are in `src/styles`.
 
 The linked Figma reference documents typography and color tokens. Spacing,
 component sizing, and corner-radius tokens in `src/styles/tokens.css` preserve

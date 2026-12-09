@@ -1,20 +1,24 @@
 import { useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, type SubmitHandler } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
 import { Button } from '../../../components/ui/atoms/Button'
 import { FormField } from '../../../components/ui/molecules/FormField'
 import { PasswordField } from '../../../components/ui/molecules/PasswordField'
+import { useAuth } from '../hooks/useAuth'
 import type { LoginValues } from '../types/auth.types'
-import { validateEmail, validateLoginPassword } from '../schemas/auth.schema'
-import { LoginRequestError, signIn } from '../services/auth.service'
+import { loginSchema } from '../schemas/auth.schema'
+import { LoginRequestError } from '../services/auth.service'
 import { FieldError } from './FieldError'
 
 interface LoginFormProps {
   authError?: string | undefined
+  authNotice?: string | undefined
 }
 
-export function LoginForm({ authError = '' }: LoginFormProps) {
+export function LoginForm({ authError = '', authNotice = '' }: LoginFormProps) {
   const navigate = useNavigate()
+  const { signIn } = useAuth()
   const [showPassword, setShowPassword] = useState(false)
   const [requestError, setRequestError] = useState(authError)
   const {
@@ -22,6 +26,7 @@ export function LoginForm({ authError = '' }: LoginFormProps) {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
     defaultValues: {
       email: '',
       password: '',
@@ -53,6 +58,14 @@ export function LoginForm({ authError = '' }: LoginFormProps) {
       noValidate
       onSubmit={handleSubmit(onSubmit)}
     >
+      {authNotice && (
+        <p
+          className="rounded-auth-card border-taskly-success/30 bg-taskly-success/10 text-taskly-success-strong border px-3 py-2 text-sm"
+          role="status"
+        >
+          {authNotice}
+        </p>
+      )}
       <FormField
         id="login-email"
         label="Email"
@@ -60,7 +73,7 @@ export function LoginForm({ authError = '' }: LoginFormProps) {
           <FieldError id="login-email-error" message={errors.email?.message} />
         }
         inputProps={{
-          ...register('email', { validate: validateEmail }),
+          ...register('email'),
           'aria-describedby': errors.email ? 'login-email-error' : undefined,
           'aria-invalid': Boolean(errors.email),
           autoComplete: 'email',
@@ -82,9 +95,7 @@ export function LoginForm({ authError = '' }: LoginFormProps) {
         label="Password"
         onToggleVisibility={() => setShowPassword((visible) => !visible)}
         placeholder="Enter your password"
-        registration={register('password', {
-          validate: validateLoginPassword,
-        })}
+        registration={register('password')}
         showPassword={showPassword}
       />
 

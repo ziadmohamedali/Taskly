@@ -1,68 +1,25 @@
-import { useEffect, useState } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router'
-import {
-  getAuthSession,
-  LoginRequestError,
-  restoreAuthSession,
-} from './features/auth/services/auth.service'
+import { Navigate, Route, Routes } from 'react-router'
+import { useAuth } from './features/auth/hooks/useAuth'
 import { LoginPage } from './features/auth/pages/LoginPage'
 import { ForgotPasswordPage } from './features/auth/pages/ForgotPasswordPage'
 import { ProjectPage } from './features/projects/pages/ProjectPage'
 import { SignUpPage } from './features/auth/pages/SignUpPage'
 
 export function AppRouter() {
-  const location = useLocation()
-  const [authReady, setAuthReady] = useState(false)
-  const [authError, setAuthError] = useState('')
-  const isAuthenticated = getAuthSession() !== null
+  const { session, isLoading, authError } = useAuth()
+  const isAuthenticated = session !== null
 
-  useEffect(() => {
-    let active = true
-    const restoreSession = async () => {
-      try {
-        await restoreAuthSession()
-      } catch (error) {
-        if (active) {
-          setAuthError(
-            error instanceof LoginRequestError
-              ? error.message
-              : 'Your session could not be restored. Please log in again.',
-          )
-        }
-      } finally {
-        if (active) setAuthReady(true)
-      }
-    }
-
-    void restoreSession()
-    return () => {
-      active = false
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!authReady || !isAuthenticated) return
-
-    const refreshInterval = window.setInterval(() => {
-      void restoreAuthSession()
-        .then((session) => {
-          if (!session) {
-            setAuthError('Your session expired. Please log in again.')
-          }
-        })
-        .catch((error: unknown) => {
-          setAuthError(
-            error instanceof LoginRequestError
-              ? error.message
-              : 'Your session could not be refreshed. Please log in again.',
-          )
-        })
-    }, 60_000)
-
-    return () => window.clearInterval(refreshInterval)
-  }, [authReady, isAuthenticated, location.pathname])
-
-  if (!authReady) return null
+  if (isLoading) {
+    return (
+      <main
+        aria-live="polite"
+        className="font-taskly-inter text-taskly-text-secondary bg-taskly-background grid min-h-screen place-items-center px-6 text-sm"
+        role="status"
+      >
+        Restoring your session…
+      </main>
+    )
+  }
 
   return (
     <Routes>
@@ -101,7 +58,21 @@ export function AppRouter() {
       <Route
         path="/project"
         element={
-          isAuthenticated ? <ProjectPage /> : <Navigate to="/login" replace />
+          isAuthenticated ? (
+            <ProjectPage />
+          ) : (
+            <Navigate
+              replace
+              state={authError ? { authError } : undefined}
+              to="/login"
+            />
+          )
+        }
+      />
+      <Route
+        path="*"
+        element={
+          <Navigate to={isAuthenticated ? '/project' : '/login'} replace />
         }
       />
     </Routes>

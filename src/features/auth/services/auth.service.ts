@@ -1,14 +1,19 @@
+import {
+  getCurrentUserRequest,
+  refreshSessionRequest,
+  signInRequest,
+  signOutRequest,
+  signUpRequest,
+  SupabaseApiError,
+} from '../api/auth.api'
 import type {
   AuthSession,
   LoginInput,
   SignUpInput,
   SignUpPayload,
   SupabaseSession,
+  SupabaseUser,
 } from '../types/auth.types'
-import {
-  getSupabaseConfig,
-  type SupabaseConfig,
-} from '../../../lib/supabaseConfig'
 
 export class RegistrationRequestError extends Error {
   constructor(message: string) {
@@ -32,8 +37,18 @@ interface StoredAuthSession {
   rememberMe: boolean
 }
 
-function getAuthEndpoint(config: SupabaseConfig, path: string): URL {
-  return new URL(`/auth/v1/${path}`, config.url)
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function isSupabaseSession(value: unknown): value is SupabaseSession {
+  if (!isRecord(value)) return false
+  return (
+    typeof value.access_token === 'string' &&
+    value.access_token.length > 0 &&
+    typeof value.refresh_token === 'string' &&
+    value.refresh_token.length > 0
+  )
 }
 
 function getSessionExpiration(session: SupabaseSession): number {
@@ -44,15 +59,9 @@ function getSessionExpiration(session: SupabaseSession): number {
   return 0
 }
 
-function isSupabaseSession(value: unknown): value is SupabaseSession {
-  if (typeof value !== 'object' || value === null) return false
-  const session = value as Record<string, unknown>
-  return (
-    typeof session.access_token === 'string' &&
-    session.access_token.length > 0 &&
-    typeof session.refresh_token === 'string' &&
-    session.refresh_token.length > 0
-  )
+export function clearAuthSession(): void {
+  localStorage.removeItem(AUTH_SESSION_KEY)
+  sessionStorage.removeItem(AUTH_SESSION_KEY)
 }
 
 function readStoredAuthSession(): StoredAuthSession | null {
@@ -63,7 +72,7 @@ function readStoredAuthSession(): StoredAuthSession | null {
 
   try {
     const storedValue: unknown = JSON.parse(serialized)
-    if (typeof storedValue !== 'object' || storedValue === null) {
+    if (!isRecord(storedValue) || !isRecord(storedValue.session)) {
       clearAuthSession()
       return null
     }
@@ -73,7 +82,11 @@ function readStoredAuthSession(): StoredAuthSession | null {
       clearAuthSession()
       return null
     }
-    if (stored.expiresAt && stored.expiresAt <= Date.now()) {
+    if (
+      typeof stored.expiresAt === 'number' &&
+      stored.expiresAt > 0 &&
+      stored.expiresAt <= Date.now()
+    ) {
       clearAuthSession()
       return null
     }
@@ -83,7 +96,6 @@ function readStoredAuthSession(): StoredAuthSession | null {
         expiresAt: typeof stored.expiresAt === 'number' ? stored.expiresAt : 0,
         session: {
           ...stored.session,
-          // Old saved sessions may have expires_in but no absolute expiration.
           expires_at:
             typeof stored.session.expires_at === 'number'
               ? stored.session.expires_at
@@ -102,7 +114,7 @@ export function saveAuthSession(
   session: SupabaseSession,
   rememberMe: boolean,
   rememberMeExpiresAt?: number,
-) {
+): AuthSession {
   const expiresAt =
     rememberMeExpiresAt ??
     (rememberMe ? Date.now() + REMEMBER_ME_DAYS * 24 * 60 * 60 * 1000 : 0)
@@ -123,59 +135,12 @@ export function saveAuthSession(
     sessionStorage.setItem(AUTH_SESSION_KEY, serialized)
     localStorage.removeItem(AUTH_SESSION_KEY)
   }
+
+  return authSession
 }
 
 export function getAuthSession(): AuthSession | null {
   return readStoredAuthSession()?.authSession ?? null
-}
-
-export function clearAuthSession() {
-  localStorage.removeItem(AUTH_SESSION_KEY)
-  sessionStorage.removeItem(AUTH_SESSION_KEY)
-}
-
-function getApiErrorMessage(status: number, body: unknown): string {
-  const response =
-    typeof body === 'object' && body !== null
-      ? (body as Record<string, unknown>)
-      : undefined
-  const message =
-    typeof response?.message === 'string'
-      ? response.message
-      : typeof response?.msg === 'string'
-        ? response.msg
-        : typeof response?.error_description === 'string'
-          ? response.error_description
-          : typeof response?.error === 'string'
-            ? response.error
-            : ''
-
-  if (/already registered|already exists/i.test(message)) {
-    return 'An account with this email already exists. Log in or use another email.'
-  }
-  if (/signups? (are )?disabled|signups? not allowed/i.test(message)) {
-    return 'New account registration is currently unavailable. Please contact support.'
-  }
-  if (/password/i.test(message)) {
-    return 'The password was not accepted. Review the password requirements and try again.'
-  }
-  if (status === 429) {
-    return 'Too many attempts. Please wait a moment and try again.'
-  }
-  if (status >= 500) {
-    return 'The authentication service is temporarily unavailable. Please try again later.'
-  }
-  return (
-    message || 'Authentication failed. Please check your details and try again.'
-  )
-}
-
-async function readResponseBody(response: Response): Promise<unknown> {
-  try {
-    return await response.json()
-  } catch {
-    return undefined
-  }
 }
 
 export function createSignUpPayload(input: SignUpInput): SignUpPayload {
@@ -190,164 +155,178 @@ export function createSignUpPayload(input: SignUpInput): SignUpPayload {
   }
 }
 
-export async function signUp(input: SignUpInput): Promise<void> {
-  const config = getSupabaseConfig()
-  if (!config) {
-    throw new RegistrationRequestError(
+function getRegistrationError(error: unknown): RegistrationRequestError {
+  if (!(error instanceof SupabaseApiError)) {
+    return new RegistrationRequestError(
+      "We couldn't create your account. Please try again.",
+    )
+  }
+  if (error.kind === 'configuration') {
+    return new RegistrationRequestError(
       'Registration is not configured. Please contact support.',
     )
   }
-
-  let response: Response
-  try {
-    response = await fetch(getAuthEndpoint(config, 'signup'), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: config.apiKey,
-      },
-      body: JSON.stringify(createSignUpPayload(input)),
-    })
-  } catch {
-    throw new RegistrationRequestError(
+  if (error.status === 0) {
+    return new RegistrationRequestError(
       "We couldn't connect to the registration service. Check your connection and try again.",
     )
   }
-
-  if (!response.ok) {
-    throw new RegistrationRequestError(
-      getApiErrorMessage(response.status, await readResponseBody(response)),
+  if (/already registered|already exists/i.test(error.message)) {
+    return new RegistrationRequestError(
+      'An account with this email already exists. Log in or use another email.',
     )
   }
+  if (/signups? (are )?disabled|signups? not allowed/i.test(error.message)) {
+    return new RegistrationRequestError(
+      'New account registration is currently unavailable. Please contact support.',
+    )
+  }
+  if (/password/i.test(error.message)) {
+    return new RegistrationRequestError(
+      'The password was not accepted. Review the password requirements and try again.',
+    )
+  }
+  if (error.status === 429) {
+    return new RegistrationRequestError(
+      'Too many attempts. Please wait a moment and try again.',
+    )
+  }
+  if (error.status >= 500) {
+    return new RegistrationRequestError(
+      'The authentication service is temporarily unavailable. Please try again later.',
+    )
+  }
+  return new RegistrationRequestError(
+    'Registration failed. Please check your details and try again.',
+  )
 }
 
-export function createLoginPayload(input: LoginInput) {
-  return {
-    email: input.email,
-    password: input.password,
+export async function signUp(input: SignUpInput): Promise<void> {
+  try {
+    await signUpRequest(createSignUpPayload(input))
+  } catch (error) {
+    throw getRegistrationError(error)
   }
 }
 
-async function requestSession(
-  endpoint: URL,
-  apiKey: string,
-  body: object,
-): Promise<Response> {
-  return fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      apikey: apiKey,
-    },
-    body: JSON.stringify(body),
-  })
+function getLoginError(error: unknown): LoginRequestError {
+  if (error instanceof SupabaseApiError) {
+    if (error.kind === 'configuration') {
+      return new LoginRequestError(
+        'Login is not configured. Please contact support.',
+      )
+    }
+    if (error.status === 400 || error.status === 401) {
+      return new LoginRequestError('Invalid email or password.')
+    }
+    if (error.status === 0) {
+      return new LoginRequestError(
+        "We couldn't connect to the login service. Check your connection and try again.",
+      )
+    }
+    if (error.status === 429) {
+      return new LoginRequestError(
+        'Too many attempts. Please wait a moment and try again.',
+      )
+    }
+    if (error.status >= 500) {
+      return new LoginRequestError(
+        'The authentication service is temporarily unavailable. Please try again later.',
+      )
+    }
+  }
+  return new LoginRequestError('Login failed. Please try again.')
+}
+
+export function createLoginPayload(input: LoginInput): LoginInput {
+  return { email: input.email, password: input.password }
 }
 
 export async function signIn(
   input: LoginInput,
   rememberMe: boolean,
-): Promise<void> {
-  const config = getSupabaseConfig()
-  if (!config) {
-    throw new LoginRequestError(
-      'Login is not configured. Please contact support.',
-    )
-  }
-
-  const endpoint = getAuthEndpoint(config, 'token')
-  endpoint.searchParams.set('grant_type', 'password')
-
-  let response: Response
+): Promise<AuthSession> {
+  let response: unknown
   try {
-    response = await requestSession(
-      endpoint,
-      config.apiKey,
-      createLoginPayload(input),
-    )
-  } catch {
-    throw new LoginRequestError(
-      "We couldn't connect to the login service. Check your connection and try again.",
-    )
+    response = await signInRequest(createLoginPayload(input))
+  } catch (error) {
+    throw getLoginError(error)
   }
 
-  if (!response.ok) {
-    throw new LoginRequestError(
-      response.status === 400 || response.status === 401
-        ? 'Invalid email or password.'
-        : getApiErrorMessage(response.status, await readResponseBody(response)),
-    )
-  }
-
-  const session: unknown = await readResponseBody(response)
-  if (!isSupabaseSession(session)) {
+  if (!isSupabaseSession(response)) {
     throw new LoginRequestError(
       'The login service returned an invalid response. Please try again.',
     )
   }
-  saveAuthSession(session, rememberMe)
+
+  try {
+    return saveAuthSession(response, rememberMe)
+  } catch {
+    clearAuthSession()
+    throw new LoginRequestError(
+      'Your session could not be saved in this browser. Check your browser storage settings and try again.',
+    )
+  }
 }
 
-async function refreshAuthSession(
+export async function getCurrentUser(
+  accessToken: string,
+): Promise<SupabaseUser> {
+  const response = await getCurrentUserRequest(accessToken)
+  if (!isRecord(response) || typeof response.id !== 'string') {
+    throw new LoginRequestError(
+      'The authentication service returned an invalid user profile.',
+    )
+  }
+
+  const metadata = isRecord(response.user_metadata)
+    ? response.user_metadata
+    : null
+  return {
+    id: response.id,
+    email: typeof response.email === 'string' ? response.email : null,
+    user_metadata: metadata,
+  }
+}
+
+async function refreshStoredAuthSession(
   stored: StoredAuthSession,
 ): Promise<AuthSession | null> {
   const session = stored.authSession.session
   const expiresAt = getSessionExpiration(session)
-  if (expiresAt > Math.floor(Date.now() / 1000) + 60) {
-    return stored.authSession
-  }
+  const now = Math.floor(Date.now() / 1000)
+  if (expiresAt > now + 60) return stored.authSession
 
-  const config = getSupabaseConfig()
-  if (!config) {
-    clearAuthSession()
-    throw new LoginRequestError(
-      'Login is not configured. Please contact support.',
-    )
-  }
-
-  const endpoint = getAuthEndpoint(config, 'token')
-  endpoint.searchParams.set('grant_type', 'refresh_token')
-
-  let response: Response
+  let response: unknown
   try {
-    response = await requestSession(endpoint, config.apiKey, {
-      refresh_token: session.refresh_token,
-    })
-  } catch {
-    if (expiresAt <= Math.floor(Date.now() / 1000)) {
-      throw new LoginRequestError(
-        "Your session expired and couldn't be refreshed. Please log in again.",
-      )
-    }
-    return stored.authSession
-  }
-
-  if (!response.ok) {
-    if (response.status === 400 || response.status === 401) {
+    response = await refreshSessionRequest(session.refresh_token)
+  } catch (error) {
+    if (
+      error instanceof SupabaseApiError &&
+      (error.status === 400 || error.status === 401)
+    ) {
       clearAuthSession()
       throw new LoginRequestError('Your session expired. Please log in again.')
     }
-    if (expiresAt > Math.floor(Date.now() / 1000)) {
-      return stored.authSession
-    }
+    if (expiresAt > now) return stored.authSession
     clearAuthSession()
     throw new LoginRequestError(
       "Your session expired and couldn't be refreshed. Please log in again.",
     )
   }
 
-  const refreshedSession: unknown = await readResponseBody(response)
-  if (!isSupabaseSession(refreshedSession)) {
+  if (!isSupabaseSession(response)) {
     clearAuthSession()
     throw new LoginRequestError(
       'Your session could not be refreshed. Please log in again.',
     )
   }
-  saveAuthSession(
-    refreshedSession,
+
+  return saveAuthSession(
+    response,
     stored.rememberMe,
     stored.authSession.expiresAt,
   )
-  return getAuthSession()
 }
 
 async function restoreAuthSessionFromStorage(): Promise<AuthSession | null> {
@@ -355,7 +334,7 @@ async function restoreAuthSessionFromStorage(): Promise<AuthSession | null> {
   if (!stored) return null
 
   try {
-    return await refreshAuthSession(stored)
+    return await refreshStoredAuthSession(stored)
   } catch (error) {
     clearAuthSession()
     throw error
@@ -371,4 +350,22 @@ export function restoreAuthSession(): Promise<AuthSession | null> {
     })
   }
   return restoreInProgress
+}
+
+export async function signOut(): Promise<void> {
+  const session = getAuthSession()
+  if (!session) {
+    clearAuthSession()
+    return
+  }
+
+  try {
+    await signOutRequest(session.session.access_token)
+  } catch {
+    throw new LoginRequestError(
+      'The server could not confirm logout. Your local session has been cleared.',
+    )
+  } finally {
+    clearAuthSession()
+  }
 }

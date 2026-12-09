@@ -68,6 +68,30 @@ export function validateLoginPassword(value: string) {
   return value.length > 0 ? true : 'Password is required.'
 }
 
+export const registrationSchema = z
+  .object({
+    name: nameSchema,
+    email: emailSchema,
+    jobTitle: z.string(),
+    password: passwordSchema,
+    confirmPassword: z.string().min(1, 'Please confirm your password.'),
+  })
+  .superRefine((values, context) => {
+    if (values.confirmPassword !== values.password) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Passwords do not match.',
+        path: ['confirmPassword'],
+      })
+    }
+  })
+
+export const loginSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, 'Password is required.'),
+  rememberMe: z.boolean(),
+})
+
 export function passwordRequirementStatus(password: string) {
   return {
     length: Array.from(password).length >= 8,

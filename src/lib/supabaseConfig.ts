@@ -5,9 +5,7 @@ export interface SupabaseConfig {
 
 export function getSupabaseConfig(): SupabaseConfig | null {
   const url = import.meta.env.VITE_SUPABASE_URL?.trim()
-  const apiKey =
-    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ||
-    import.meta.env.VITE_SUPABASE_ANON_KEY?.trim()
+  const apiKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
 
   if (!url || !apiKey) return null
 

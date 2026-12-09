@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch, type SubmitHandler } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
 import { Button } from '../../../components/ui/atoms/Button'
@@ -9,9 +10,7 @@ import { PasswordField } from '../../../components/ui/molecules/PasswordField'
 import type { RegistrationValues } from '../types/auth.types'
 import {
   passwordRequirementStatus,
-  validateEmail,
-  validateName,
-  validatePassword,
+  registrationSchema,
 } from '../schemas/auth.schema'
 import { RegistrationRequestError, signUp } from '../services/auth.service'
 import { FieldError } from './FieldError'
@@ -28,6 +27,7 @@ export function SignUpForm() {
     trigger,
     formState: { errors, isSubmitting, touchedFields },
   } = useForm<RegistrationValues>({
+    resolver: zodResolver(registrationSchema),
     defaultValues: {
       name: '',
       email: '',
@@ -57,7 +57,13 @@ export function SignUpForm() {
         name: values.name,
         jobTitle: values.jobTitle,
       })
-      navigate('/login', { replace: true })
+      navigate('/login', {
+        replace: true,
+        state: {
+          authNotice:
+            'Account created. Check your email to confirm your account, then log in.',
+        },
+      })
     } catch (error) {
       setRequestError(
         error instanceof RegistrationRequestError
@@ -81,7 +87,7 @@ export function SignUpForm() {
           <FieldError id="signup-name-error" message={errors.name?.message} />
         }
         inputProps={{
-          ...register('name', { validate: validateName }),
+          ...register('name'),
           'aria-describedby': errors.name
             ? 'signup-name-hint signup-name-error'
             : 'signup-name-hint',
@@ -100,7 +106,7 @@ export function SignUpForm() {
           <FieldError id="signup-email-error" message={errors.email?.message} />
         }
         inputProps={{
-          ...register('email', { validate: validateEmail }),
+          ...register('email'),
           'aria-describedby': errors.email ? 'signup-email-error' : undefined,
           'aria-invalid': Boolean(errors.email),
           autoComplete: 'email',
@@ -138,7 +144,7 @@ export function SignUpForm() {
           label="Password"
           onToggleVisibility={() => setShowPassword((visible) => !visible)}
           placeholder="Password"
-          registration={register('password', { validate: validatePassword })}
+          registration={register('password')}
           showPassword={showPassword}
         />
         <PasswordField
@@ -158,12 +164,7 @@ export function SignUpForm() {
             setShowConfirmPassword((visible) => !visible)
           }
           placeholder="Repeat your password"
-          registration={register('confirmPassword', {
-            validate: (value, values) => {
-              if (!value) return 'Please confirm your password.'
-              return value === values.password || 'Passwords do not match.'
-            },
-          })}
+          registration={register('confirmPassword')}
           showPassword={showConfirmPassword}
         />
       </div>
