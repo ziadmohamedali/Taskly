@@ -59,7 +59,7 @@ export function AuthenticatedNavbar({
           </div>
           <div
             aria-label={`User initials: ${initials}`}
-            className="bg-taskly-palette-002 text-taskly-brand-text grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold"
+            className="bg-taskly-brand-text grid size-10 shrink-0 place-items-center rounded text-sm font-bold text-white"
             role="img"
           >
             {initials}

@@ -120,7 +120,9 @@ export function AuthenticatedSidebar({
         <div className="flex h-8 items-center justify-between">
           <Link
             aria-label="Taskly home"
-            className="text-taskly-brand-text flex min-w-0 items-center gap-2 font-bold tracking-[0.02em]"
+            className={`text-taskly-brand-text flex min-w-0 items-center gap-2 px-3 font-bold tracking-[0.02em] ${
+              isCollapsed && !isMobileDrawer ? 'w-full justify-center' : ''
+            }`}
             onClick={handleNavigate}
             to="/project"
           >
