@@ -8,8 +8,12 @@ Briefly summarize what you implemented this week.
 
 | Task ID | Task title | Status    |
 | ------- | ---------- | --------- |
-| TASK-01 | [Title]    | Completed |
-| TASK-02 | [Title]    | Completed |
+| TASK-01 | Design System Setup    | Completed |
+| TASK-02 | Shared Components Across Screens    | Completed |
+| TASK-03 | User Registration    | Completed |
+| TASK-04 | User Login    | Completed |
+| TASK-05 | Reset Password Flow    | Incomplete |
+| TASK-06 | Authenticated Layout   | Completed |
 
 ### 3. Task Demonstrations — Jam.dev
 
