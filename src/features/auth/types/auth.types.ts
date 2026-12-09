@@ -33,7 +33,16 @@ export interface LoginInput {
   password: string
 }
 
+export interface SupabaseSession {
+  access_token: string
+  refresh_token: string
+  expires_in?: number
+  expires_at?: number
+  token_type?: string
+  user?: unknown
+}
+
 export interface AuthSession {
   expiresAt: number
-  session: unknown
+  session: SupabaseSession
 }

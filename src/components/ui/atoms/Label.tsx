@@ -2,11 +2,11 @@ import type { LabelHTMLAttributes } from 'react'
 
 type LabelProps = LabelHTMLAttributes<HTMLLabelElement>
 
-export function Label({ className = '', ...props }: LabelProps) {
+export function Label({ className = '', ...labelText }: LabelProps) {
   return (
     <label
-      {...props}
-      className={`block px-1 text-[11px] leading-4 font-bold text-[#4F5F7B] ${className}`}
+      {...labelText}
+      className={`text-taskly-caption text-taskly-palette-001 block px-1 ${className}`}
     />
   )
 }

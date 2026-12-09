@@ -34,17 +34,18 @@ export function PasswordField({
           {...registration}
           aria-describedby={ariaDescribedBy}
           aria-invalid={ariaInvalid}
-          autoComplete="new-password"
+          autoComplete={
+            id === 'login-password' ? 'current-password' : 'new-password'
+          }
           className="pr-12"
           id={id}
-          maxLength={64}
           placeholder={placeholder}
           type={showPassword ? 'text' : 'password'}
         />
         <button
           aria-label={showPassword ? 'Hide password' : 'Show password'}
           aria-pressed={showPassword}
-          className="absolute inset-y-1.5 right-1.5 grid size-8 place-items-center rounded-md text-[#64748B] hover:bg-[#E6EAF7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0052CC]"
+          className="rounded-icon-button text-taskly-text-muted hover:bg-taskly-hover focus-visible:outline-taskly-action absolute inset-y-1.5 right-1.5 grid size-8 place-items-center focus-visible:outline-2 focus-visible:outline-offset-2"
           onClick={onToggleVisibility}
           type="button"
         >

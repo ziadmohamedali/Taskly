@@ -22,7 +22,7 @@ export function FormField({
       <Label htmlFor={id}>{label}</Label>
       <Input id={id} {...inputProps} />
       {hint && (
-        <p className="mt-1.5 px-1 text-[11px] leading-4 text-[#64748B]">
+        <p className="text-taskly-caption-2 text-taskly-text-muted mt-1.5 px-1">
           {hint}
         </p>
       )}

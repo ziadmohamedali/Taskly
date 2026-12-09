@@ -4,15 +4,19 @@ import { Link, useNavigate } from 'react-router'
 import { Button } from '../../../components/ui/atoms/Button'
 import { FormField } from '../../../components/ui/molecules/FormField'
 import { PasswordField } from '../../../components/ui/molecules/PasswordField'
-import type { LoginValues } from '../auth.types'
-import { validateEmail, validateLoginPassword } from '../auth.validation'
-import { LoginRequestError, signIn } from '../authService'
+import type { LoginValues } from '../types/auth.types'
+import { validateEmail, validateLoginPassword } from '../schemas/auth.schema'
+import { LoginRequestError, signIn } from '../services/auth.service'
 import { FieldError } from './FieldError'
 
-export function LoginForm() {
+interface LoginFormProps {
+  authError?: string | undefined
+}
+
+export function LoginForm({ authError = '' }: LoginFormProps) {
   const navigate = useNavigate()
   const [showPassword, setShowPassword] = useState(false)
-  const [requestError, setRequestError] = useState('')
+  const [requestError, setRequestError] = useState(authError)
   const {
     register,
     handleSubmit,
@@ -85,25 +89,25 @@ export function LoginForm() {
       />
 
       <div className="flex items-center justify-between gap-4">
-        <label className="flex cursor-pointer items-center gap-2 text-xs leading-4 text-[#4F5F7B]">
+        <label className="text-taskly-text-secondary flex cursor-pointer items-center gap-2 text-xs leading-4">
           <input
             {...register('rememberMe')}
-            className="size-3 accent-[#0052CC]"
+            className="accent-taskly-action size-4"
             type="checkbox"
           />
           Remember Me
         </label>
-        <button
-          className="border-0 bg-transparent p-0 text-xs leading-4 font-semibold text-[#0052CC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0052CC]"
-          type="button"
+        <Link
+          className="text-taskly-action focus-visible:outline-taskly-action border-0 bg-transparent p-0 text-xs leading-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+          to="/forgot-password"
         >
           Forgot Password?
-        </button>
+        </Link>
       </div>
 
       {requestError && (
         <p
-          className="rounded-lg bg-[#BA1A1A]/8 px-3 py-2 text-sm text-[#BA1A1A]"
+          className="rounded-auth-card bg-taskly-error/8 text-taskly-error px-3 py-2 text-sm"
           role="alert"
         >
           {requestError}
@@ -111,17 +115,17 @@ export function LoginForm() {
       )}
 
       <Button
-        className="w-full bg-gradient-to-r from-[#003D9B] to-[#0052CC] text-white shadow-[0_1px_2px_rgba(0,0,0,0.05)] hover:from-[#0648AD] hover:to-[#0C56D0]"
+        className="from-taskly-primary-strong to-taskly-action hover:from-taskly-action-hover-start hover:to-taskly-action-hover-end w-full bg-linear-to-r text-white shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
         disabled={isSubmitting}
         type="submit"
       >
         {isSubmitting ? 'Logging in…' : 'Log In'}
       </Button>
 
-      <p className="text-center text-xs leading-4 text-[#64748B]">
+      <p className="text-taskly-text-muted text-center text-xs leading-4">
         Don&apos;t have an account?{' '}
         <Link
-          className="font-semibold text-[#001848] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0052CC]"
+          className="text-taskly-brand-text focus-visible:outline-taskly-action font-semibold underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
           to="/sign-up"
         >
           Sign Up

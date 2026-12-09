@@ -1,5 +1,5 @@
-import { AuthLayout } from '../components/AuthLayout'
 import { SignUpForm } from '../components/SignUpForm'
+import { AuthLayout } from '../layouts/AuthLayout'
 
 export function SignUpPage() {
   return (
