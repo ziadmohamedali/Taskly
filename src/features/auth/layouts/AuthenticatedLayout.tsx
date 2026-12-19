@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { AuthenticatedNavbar } from '../../../components/ui/organisms/AuthenticatedNavbar'
 import { AuthenticatedSidebar } from '../../../components/ui/organisms/AuthenticatedSidebar'
 import { MobileBottomNavigation } from '../../../components/ui/organisms/MobileBottomNavigation'
+import { useProjects } from '../../projects/hooks/useProjects'
 import { useAuth } from '../hooks/useAuth'
 import { getUserInitials } from '../utils/getUserInitials'
 
@@ -13,6 +14,7 @@ interface AuthenticatedLayoutProps {
 
 export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
   const { user, profileError, signOut } = useAuth()
+  const { projects } = useProjects()
   const navigate = useNavigate()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
@@ -62,6 +64,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
     <div className="font-taskly-inter text-taskly-text-primary min-h-screen bg-[#FAFAFA] lg:bg-[radial-gradient(ellipse_at_top_right,_#D7E2FF_0%,_#F9F9FF_55%)]">
       <div className="flex min-h-screen">
         <AuthenticatedSidebar
+          activeProjectName={projects[0]?.name}
           displayName={displayName}
           displayJobTitle={displayJobTitle}
           isCollapsed={sidebarCollapsed}
@@ -101,6 +104,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
             type="button"
           />
           <AuthenticatedSidebar
+            activeProjectName={projects[0]?.name}
             displayName={displayName}
             displayJobTitle={displayJobTitle}
             isMobileDrawer

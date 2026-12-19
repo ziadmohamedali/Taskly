@@ -9,6 +9,7 @@ import {
 interface AuthenticatedSidebarProps {
   displayName: string
   displayJobTitle: string
+  activeProjectName?: string | undefined
   isCollapsed?: boolean
   isMobileDrawer?: boolean
   isSigningOut: boolean
@@ -57,7 +58,9 @@ function NavigationItem({
   const { hash, pathname } = useLocation()
   const [targetPath, targetHash = ''] = to.split('#')
   const isActive =
-    pathname === targetPath && (targetHash ? hash === `#${targetHash}` : !hash)
+    (pathname === targetPath ||
+      (targetPath === '/project' && pathname.startsWith('/project/'))) &&
+    (targetHash ? hash === `#${targetHash}` : !hash)
 
   return (
     <Link
@@ -80,6 +83,7 @@ function NavigationItem({
 export function AuthenticatedSidebar({
   displayName,
   displayJobTitle,
+  activeProjectName,
   isCollapsed = false,
   isMobileDrawer = false,
   isSigningOut,
@@ -174,94 +178,97 @@ export function AuthenticatedSidebar({
           ))}
         </nav>
 
-        <div className="my-4 border-t border-[#DDE3F1]" />
-
-        <div
-          className="relative"
-          onBlur={(event) => {
-            if (
-              !event.relatedTarget ||
-              (event.relatedTarget instanceof Node &&
-                !event.currentTarget.contains(event.relatedTarget))
-            ) {
-              setProjectPopupOpen(false)
-            }
-          }}
-        >
-          <button
-            aria-expanded={
-              isCollapsed && !isMobileDrawer
-                ? projectPopupOpen
-                : projectExpanded
-            }
-            aria-label={
-              isCollapsed && !isMobileDrawer
-                ? 'Open active project links'
-                : 'Toggle active project links'
-            }
-            className={`bg-taskly-info text-taskly-brand-text flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-semibold transition-colors hover:bg-[#DDE5FF] ${
-              isCollapsed && !isMobileDrawer ? 'justify-center px-0' : ''
-            }`}
-            onClick={handleProjectToggle}
-            title={
-              isCollapsed && !isMobileDrawer ? 'Active Project Name' : undefined
-            }
-            type="button"
-          >
-            <NavigationIcon className="size-5 shrink-0" name="projects" />
-            {(!isCollapsed || isMobileDrawer) && (
-              <>
-                <span className="min-w-0 flex-1 truncate">
-                  Active Project Name
-                </span>
-                <NavigationIcon
-                  className={`size-4 shrink-0 transition-transform ${
-                    projectExpanded ? 'rotate-180' : ''
-                  }`}
-                  name="chevron"
-                />
-              </>
-            )}
-          </button>
-
-          {!isCollapsed && projectExpanded && (
-            <nav aria-label="Active project" className="mt-1 space-y-1">
-              {projectLinks.map((item) => (
-                <NavigationItem
-                  collapsed={false}
-                  icon={item.icon}
-                  indented
-                  key={item.label}
-                  label={item.label}
-                  onNavigate={handleNavigate}
-                  to={item.to}
-                />
-              ))}
-            </nav>
-          )}
-
-          {isCollapsed && !isMobileDrawer && projectPopupOpen && (
-            <nav
-              aria-label="Active project"
-              className="absolute top-0 left-full z-50 ml-2 w-52 rounded-lg border border-[#E0E5F0] bg-white p-2 shadow-lg"
+        {activeProjectName && (
+          <>
+            <div className="my-4 border-t border-[#DDE3F1]" />
+            <div
+              className="relative"
+              onBlur={(event) => {
+                if (
+                  !event.relatedTarget ||
+                  (event.relatedTarget instanceof Node &&
+                    !event.currentTarget.contains(event.relatedTarget))
+                ) {
+                  setProjectPopupOpen(false)
+                }
+              }}
             >
-              <p className="text-taskly-brand-text truncate px-3 py-2 text-sm font-semibold">
-                Active Project Name
-              </p>
-              {projectLinks.map((item) => (
-                <NavigationItem
-                  collapsed={false}
-                  icon={item.icon}
-                  indented
-                  key={item.label}
-                  label={item.label}
-                  onNavigate={handleNavigate}
-                  to={item.to}
-                />
-              ))}
-            </nav>
-          )}
-        </div>
+              <button
+                aria-expanded={
+                  isCollapsed && !isMobileDrawer
+                    ? projectPopupOpen
+                    : projectExpanded
+                }
+                aria-label={
+                  isCollapsed && !isMobileDrawer
+                    ? 'Open active project links'
+                    : 'Toggle active project links'
+                }
+                className={`bg-taskly-info text-taskly-brand-text flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-semibold transition-colors hover:bg-[#DDE5FF] ${
+                  isCollapsed && !isMobileDrawer ? 'justify-center px-0' : ''
+                }`}
+                onClick={handleProjectToggle}
+                title={
+                  isCollapsed && !isMobileDrawer ? activeProjectName : undefined
+                }
+                type="button"
+              >
+                <NavigationIcon className="size-5 shrink-0" name="projects" />
+                {(!isCollapsed || isMobileDrawer) && (
+                  <>
+                    <span className="min-w-0 flex-1 truncate">
+                      {activeProjectName}
+                    </span>
+                    <NavigationIcon
+                      className={`size-4 shrink-0 transition-transform ${
+                        projectExpanded ? 'rotate-180' : ''
+                      }`}
+                      name="chevron"
+                    />
+                  </>
+                )}
+              </button>
+
+              {!isCollapsed && projectExpanded && (
+                <nav aria-label="Active project" className="mt-1 space-y-1">
+                  {projectLinks.map((item) => (
+                    <NavigationItem
+                      collapsed={false}
+                      icon={item.icon}
+                      indented
+                      key={item.label}
+                      label={item.label}
+                      onNavigate={handleNavigate}
+                      to={item.to}
+                    />
+                  ))}
+                </nav>
+              )}
+
+              {isCollapsed && !isMobileDrawer && projectPopupOpen && (
+                <nav
+                  aria-label="Active project"
+                  className="absolute top-0 left-full z-50 ml-2 w-52 rounded-lg border border-[#E0E5F0] bg-white p-2 shadow-lg"
+                >
+                  <p className="text-taskly-brand-text truncate px-3 py-2 text-sm font-semibold">
+                    {activeProjectName}
+                  </p>
+                  {projectLinks.map((item) => (
+                    <NavigationItem
+                      collapsed={false}
+                      icon={item.icon}
+                      indented
+                      key={item.label}
+                      label={item.label}
+                      onNavigate={handleNavigate}
+                      to={item.to}
+                    />
+                  ))}
+                </nav>
+              )}
+            </div>
+          </>
+        )}
       </div>
 
       <div className="space-y-2 border-t border-[#DDE3F1] pt-4">
