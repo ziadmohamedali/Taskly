@@ -3,6 +3,7 @@ import { useAuth } from './features/auth/hooks/useAuth'
 import { LoginPage } from './features/auth/pages/LoginPage'
 import { ForgotPasswordPage } from './features/auth/pages/ForgotPasswordPage'
 import { ProjectPage } from './features/projects/pages/ProjectPage'
+import { CreateProjectPage } from './features/projects/pages/CreateProjectPage'
 import { SignUpPage } from './features/auth/pages/SignUpPage'
 
 export function AppRouter() {
@@ -60,6 +61,20 @@ export function AppRouter() {
         element={
           isAuthenticated ? (
             <ProjectPage />
+          ) : (
+            <Navigate
+              replace
+              state={authError ? { authError } : undefined}
+              to="/login"
+            />
+          )
+        }
+      />
+      <Route
+        path="/project/add"
+        element={
+          isAuthenticated ? (
+            <CreateProjectPage />
           ) : (
             <Navigate
               replace

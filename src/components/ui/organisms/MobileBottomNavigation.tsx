@@ -29,7 +29,9 @@ export function MobileBottomNavigation() {
         {navigationItems.map((item) => {
           const [targetPath, targetHash = ''] = item.to.split('#')
           const isActive =
-            pathname === targetPath &&
+            (pathname === targetPath ||
+              (targetPath === '/project' &&
+                pathname.startsWith('/project/'))) &&
             (targetHash ? hash === `#${targetHash}` : !hash)
 
           return (
