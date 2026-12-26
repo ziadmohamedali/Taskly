@@ -13,6 +13,8 @@ export type NavigationIconName =
   | 'logout'
   | 'menu'
   | 'close'
+  | 'person'
+  | 'invite'
 
 interface NavigationIconProps {
   name: NavigationIconName
@@ -68,6 +70,18 @@ const icons: Record<NavigationIconName, ReactNode> = {
   ),
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,
+  person: (
+    <>
+      <circle cx="12" cy="8" r="3.5" />
+      <path d="M5.5 19.5v-1a6.5 6.5 0 0 1 13 0v1Z" />
+    </>
+  ),
+  invite: (
+    <>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3.5 19v-1a5.5 5.5 0 0 1 11 0v1ZM18.5 8v6M15.5 11h6" />
+    </>
+  ),
 }
 
 export function NavigationIcon({

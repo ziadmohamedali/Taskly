@@ -24,6 +24,4 @@ dist-ssr
 *.sw?
 
 # Local environment variables
-.env
-.env.*
-.env.example
+.env.local

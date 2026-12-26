@@ -8,7 +8,8 @@ interface AuthLayoutProps {
   cardClassName?: string
   cardPaddingClassName?: string
   cardHeaderClassName?: string
-  afterCard?: ReactNode
+  titleClassName?: string
+  decorated?: boolean
 }
 
 export function AuthLayout({
@@ -18,11 +19,28 @@ export function AuthLayout({
   cardClassName = '',
   cardPaddingClassName = 'px-6 py-6 sm:px-12 sm:py-12',
   cardHeaderClassName = 'mb-10',
-  afterCard,
+  titleClassName = 'text-auth-title sm:text-auth-title-wide',
+  decorated = false,
 }: AuthLayoutProps) {
   return (
-    <div className="font-taskly-inter bg-taskly-background min-h-screen">
-      <header className="h-site-header sm:h-site-header-wide bg-[#F9F9FF]/80 backdrop-blur-[12px]">
+    <div
+      className={`font-taskly-inter min-h-screen ${
+        decorated
+          ? 'bg-taskly-auth-canvas relative isolate overflow-hidden'
+          : 'bg-taskly-background'
+      }`}
+    >
+      {decorated && (
+        <div aria-hidden="true" className="absolute inset-0 -z-10">
+          <div className="border-taskly-primary/5 absolute top-1/4 -left-12 size-64 rounded-xl border" />
+          <div className="border-taskly-primary/5 absolute top-[30%] -right-24 size-96 rotate-12 border" />
+        </div>
+      )}
+      <header
+        className={`h-site-header sm:h-site-header-wide ${
+          decorated ? '' : 'bg-[#F9F9FF]/80 backdrop-blur-[12px]'
+        }`}
+      >
         <div className="max-w-page-content mx-auto flex h-full w-full items-center px-6 sm:px-8 lg:px-10">
           <div className="flex items-center gap-2">
             <img
@@ -42,11 +60,11 @@ export function AuthLayout({
       <main className="flex min-h-[calc(100vh-4rem)] flex-col items-center px-6 pt-4 pb-8 sm:min-h-[calc(100vh-5rem)] sm:px-6 sm:pb-10 lg:pb-12">
         <section
           aria-labelledby="auth-heading"
-          className={`max-w-auth-card rounded-auth-card bg-taskly-background shadow-auth-card w-full ${cardPaddingClassName} ${cardClassName}`}
+          className={`max-w-auth-card rounded-auth-card bg-taskly-surface shadow-auth-card w-full ${cardPaddingClassName} ${cardClassName}`}
         >
           <header className={`${cardHeaderClassName} text-center`}>
             <h1
-              className="text-auth-title text-taskly-brand-text sm:text-auth-title-wide"
+              className={`text-taskly-brand-text ${titleClassName}`}
               id="auth-heading"
             >
               {title}
@@ -57,7 +75,6 @@ export function AuthLayout({
           </header>
           {children}
         </section>
-        {afterCard}
       </main>
     </div>
   )

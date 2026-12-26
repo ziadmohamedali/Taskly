@@ -8,12 +8,10 @@ import { Label } from '../../../components/ui/atoms/Label'
 import { FormField } from '../../../components/ui/molecules/FormField'
 import { PasswordField } from '../../../components/ui/molecules/PasswordField'
 import type { RegistrationValues } from '../types/auth.types'
-import {
-  passwordRequirementStatus,
-  registrationSchema,
-} from '../schemas/auth.schema'
+import { registrationSchema } from '../schemas/auth.schema'
 import { RegistrationRequestError, signUp } from '../services/auth.service'
 import { FieldError } from './FieldError'
+import { PasswordRequirements } from './PasswordRequirements'
 
 export function SignUpForm() {
   const navigate = useNavigate()
@@ -39,7 +37,6 @@ export function SignUpForm() {
     reValidateMode: 'onChange',
   })
   const password = useWatch({ control, name: 'password' })
-  const requirements = passwordRequirementStatus(password)
 
   useEffect(() => {
     if (touchedFields.confirmPassword) {
@@ -169,34 +166,7 @@ export function SignUpForm() {
         />
       </div>
 
-      <ul
-        aria-label="Password requirements"
-        className="rounded-auth-card bg-taskly-info text-taskly-text-secondary space-y-2 px-4 py-4 text-xs leading-4"
-        id="signup-password-help"
-      >
-        {[
-          ['length', 'At least 8 characters'],
-          ['letterAndNumber', 'One uppercase, lowercase, and digit'],
-          ['specialCharacter', 'One special character'],
-        ].map(([key, text]) => {
-          const complete = requirements[key as keyof typeof requirements]
-          return (
-            <li className="flex items-center gap-2" key={key}>
-              <span
-                aria-hidden="true"
-                className={`grid size-3 place-items-center rounded-full border text-[8px] font-bold ${
-                  complete
-                    ? 'border-taskly-success text-taskly-success-strong'
-                    : 'border-taskly-neutral'
-                }`}
-              >
-                {complete ? '✓' : ''}
-              </span>
-              {text}
-            </li>
-          )
-        })}
-      </ul>
+      <PasswordRequirements id="signup-password-help" password={password} />
 
       {requestError && (
         <p

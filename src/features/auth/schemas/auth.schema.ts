@@ -45,6 +45,21 @@ const passwordSchema = z
     message: 'Password must include a special character.',
   })
 
+const confirmPasswordSchema = z.string().min(1, 'Please confirm your password.')
+
+function requireMatchingPasswords(
+  values: { password: string; confirmPassword: string },
+  context: z.RefinementCtx,
+) {
+  if (values.confirmPassword !== values.password) {
+    context.addIssue({
+      code: 'custom',
+      message: 'Passwords do not match.',
+      path: ['confirmPassword'],
+    })
+  }
+}
+
 function firstIssue(schema: z.ZodType<string>, value: string): true | string {
   const result = schema.safeParse(value)
   return result.success
@@ -74,17 +89,18 @@ export const registrationSchema = z
     email: emailSchema,
     jobTitle: z.string(),
     password: passwordSchema,
-    confirmPassword: z.string().min(1, 'Please confirm your password.'),
+    confirmPassword: confirmPasswordSchema,
   })
-  .superRefine((values, context) => {
-    if (values.confirmPassword !== values.password) {
-      context.addIssue({
-        code: 'custom',
-        message: 'Passwords do not match.',
-        path: ['confirmPassword'],
-      })
-    }
+  .superRefine(requireMatchingPasswords)
+
+export const forgotPasswordSchema = z.object({ email: emailSchema })
+
+export const resetPasswordSchema = z
+  .object({
+    password: passwordSchema,
+    confirmPassword: confirmPasswordSchema,
   })
+  .superRefine(requireMatchingPasswords)
 
 export const loginSchema = z.object({
   email: emailSchema,

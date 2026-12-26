@@ -6,6 +6,7 @@ import { AuthenticatedSidebar } from '../../../components/ui/organisms/Authentic
 import { MobileBottomNavigation } from '../../../components/ui/organisms/MobileBottomNavigation'
 import { useAuth } from '../hooks/useAuth'
 import { getUserInitials } from '../utils/getUserInitials'
+import { useProjects } from '../../projects/hooks/useProjects'
 
 interface AuthenticatedLayoutProps {
   children: ReactNode
@@ -13,6 +14,7 @@ interface AuthenticatedLayoutProps {
 
 export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
   const { user, profileError, signOut } = useAuth()
+  const { activeProject, isOnProjectRoute } = useProjects()
   const navigate = useNavigate()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
@@ -59,12 +61,15 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
   }
 
   return (
-    <div className="font-taskly-inter text-taskly-text-primary min-h-screen bg-[#FAFAFA] lg:bg-[radial-gradient(ellipse_at_top_right,_#D7E2FF_0%,_#F9F9FF_55%)]">
+    <div className="font-taskly-inter text-taskly-text-primary min-h-screen bg-white">
       <div className="flex min-h-screen">
         <AuthenticatedSidebar
           displayName={displayName}
           displayJobTitle={displayJobTitle}
+          activeProjectId={activeProject?.id ?? null}
+          activeProjectName={activeProject?.name ?? null}
           isCollapsed={sidebarCollapsed}
+          isOnProjectRoute={isOnProjectRoute}
           isSigningOut={isSigningOut}
           onCollapse={() => setSidebarCollapsed((collapsed) => !collapsed)}
           onSignOut={() => void handleSignOut()}
@@ -103,7 +108,10 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
           <AuthenticatedSidebar
             displayName={displayName}
             displayJobTitle={displayJobTitle}
+            activeProjectId={activeProject?.id ?? null}
+            activeProjectName={activeProject?.name ?? null}
             isMobileDrawer
+            isOnProjectRoute={isOnProjectRoute}
             isSigningOut={isSigningOut}
             onNavigate={() => setMobileMenuOpen(false)}
             onSignOut={() => void handleSignOut()}

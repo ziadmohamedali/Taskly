@@ -11,6 +11,7 @@ export interface AuthContextValue {
   isLoading: boolean
   authError: string
   profileError: string
+  expireSession: () => void
   signIn: (input: LoginInput, rememberMe: boolean) => Promise<void>
   signOut: () => Promise<void>
 }

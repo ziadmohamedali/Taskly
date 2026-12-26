@@ -15,6 +15,7 @@
   --color-taskly-text-secondary: #4f5f7b;
   --color-taskly-text-muted: #64748b;
   --color-taskly-placeholder: #737685;
+  --color-taskly-auth-canvas: #eff1f5;
   --color-taskly-hover: #e6eaf7;
   --color-taskly-info: #e8edff;
   --color-taskly-error: #ba1a1a;
@@ -31,6 +32,7 @@
   --spacing-site-header-wide: 5rem;
   --container-page-content: 80rem;
   --container-auth-card: 30rem;
+  --container-auth-card-wide: 32rem;
 
   /* The Figma reference has no spacing, sizing, or radius scales. */
   --radius-auth-field: 0.125rem;

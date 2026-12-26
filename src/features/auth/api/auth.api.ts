@@ -21,7 +21,7 @@ export class SupabaseApiError extends Error {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST'
+  method?: 'GET' | 'POST' | 'PUT'
   body?: object
   accessToken?: string
   query?: Record<string, string>
@@ -127,6 +127,17 @@ export function refreshSessionRequest(refreshToken: string): Promise<unknown> {
 
 export function getCurrentUserRequest(accessToken: string): Promise<unknown> {
   return request('user', { accessToken })
+}
+
+export async function recoverPasswordRequest(email: string): Promise<void> {
+  await request('recover', { method: 'POST', body: { email } })
+}
+
+export async function updatePasswordRequest(
+  password: string,
+  accessToken: string,
+): Promise<void> {
+  await request('user', { method: 'PUT', accessToken, body: { password } })
 }
 
 export async function signOutRequest(accessToken: string): Promise<void> {

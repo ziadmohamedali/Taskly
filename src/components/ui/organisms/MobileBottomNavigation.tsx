@@ -3,22 +3,57 @@ import {
   NavigationIcon,
   type NavigationIconName,
 } from '../atoms/NavigationIcon'
-
-const navigationItems: {
-  icon: NavigationIconName
-  label: string
-  to: string
-}[] = [
-  { icon: 'projects', label: 'Projects', to: '/project' },
-  { icon: 'statistics', label: 'My Stats', to: '/project#statistics' },
-  { icon: 'epics', label: 'Epics', to: '/project#epics' },
-  { icon: 'tasks', label: 'Tasks', to: '/project#tasks' },
-  { icon: 'members', label: 'Members', to: '/project#members' },
-  { icon: 'details', label: 'Details', to: '/project#details' },
-]
+import { useProjects } from '../../../features/projects/hooks/useProjects'
 
 export function MobileBottomNavigation() {
   const { hash, pathname } = useLocation()
+  const { activeProject, isOnProjectRoute } = useProjects()
+  const projectId = activeProject?.id
+  const projectPath = (id: string, section: string) =>
+    `/project/${encodeURIComponent(id)}/${section}`
+  const workspaceItems: {
+    icon: NavigationIconName
+    label: string
+    to: string
+    isProjectLink?: boolean
+  }[] = [
+    { icon: 'projects', label: 'Projects', to: '/project' },
+    { icon: 'statistics', label: 'My Stats', to: '/project#statistics' },
+  ]
+  const projectItems: {
+    icon: NavigationIconName
+    label: string
+    to: string
+    isProjectLink: true
+  }[] = projectId
+    ? [
+        {
+          icon: 'epics',
+          label: 'Epics',
+          to: projectPath(projectId, 'epics'),
+          isProjectLink: true,
+        },
+        {
+          icon: 'tasks',
+          label: 'Tasks',
+          to: projectPath(projectId, 'tasks'),
+          isProjectLink: true,
+        },
+        {
+          icon: 'members',
+          label: 'Members',
+          to: projectPath(projectId, 'members'),
+          isProjectLink: true,
+        },
+        {
+          icon: 'details',
+          label: 'Details',
+          to: projectPath(projectId, 'edit'),
+          isProjectLink: true,
+        },
+      ]
+    : []
+  const navigationItems = [...workspaceItems, ...projectItems]
 
   return (
     <nav
@@ -28,9 +63,15 @@ export function MobileBottomNavigation() {
       <div className="mx-auto flex min-h-16 w-full max-w-[36rem] items-stretch px-1">
         {navigationItems.map((item) => {
           const [targetPath, targetHash = ''] = item.to.split('#')
-          const isActive =
-            pathname === targetPath &&
-            (targetHash ? hash === `#${targetHash}` : !hash)
+          const isActive = item.isProjectLink
+            ? Boolean(
+                projectId &&
+                isOnProjectRoute &&
+                pathname === targetPath &&
+                !hash,
+              )
+            : pathname === targetPath &&
+              (targetHash ? hash === `#${targetHash}` : !hash)
 
           return (
             <Link

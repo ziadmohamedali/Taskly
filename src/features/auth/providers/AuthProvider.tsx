@@ -57,6 +57,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [authError, setAuthError] = useState('')
   const [profileError, setProfileError] = useState('')
 
+  const expireSession = useCallback(() => {
+    clearAuthSession()
+    setSession(null)
+    setUser(null)
+    setProfileError('')
+    setAuthError('Your session expired. Please log in again.')
+  }, [])
+
   useEffect(() => {
     let active = true
 
@@ -78,9 +86,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
               error instanceof SupabaseApiError &&
               (error.status === 401 || error.status === 403)
             ) {
-              clearAuthSession()
-              setSession(null)
-              setAuthError('Your session expired. Please log in again.')
+              expireSession()
             } else {
               setProfileError(getProfileError(error))
             }
@@ -103,7 +109,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return () => {
       active = false
     }
-  }, [])
+  }, [expireSession])
 
   useEffect(() => {
     if (!session) return
@@ -167,6 +173,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } finally {
       setSession(null)
       setUser(null)
+      setAuthError('')
       setProfileError('')
     }
   }, [])
@@ -179,6 +186,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         isLoading,
         authError,
         profileError,
+        expireSession,
         signIn,
         signOut,
       }}

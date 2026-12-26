@@ -33,6 +33,15 @@ export interface LoginInput {
   password: string
 }
 
+export interface ForgotPasswordValues {
+  email: string
+}
+
+export interface ResetPasswordValues {
+  password: string
+  confirmPassword: string
+}
+
 export interface SupabaseSession {
   access_token: string
   refresh_token: string
